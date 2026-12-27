@@ -1,0 +1,22 @@
+[
+  {
+    "title": "Условия",
+    "code": "score = 80\n\nwhen score >= 90:\n    show(\"Отлично\")\nmaybe score >= 70:\n    show(\"Хорошо\")\nelse:\n    show(\"Попробуй ещё\")",
+    "output": "Хорошо"
+  },
+  {
+    "title": "Генераторы",
+    "code": "func countdown(n):\n    until n == 0:\n        emit n\n        n = n - 1\n\ncycle n within countdown(3):\n    show(n)\nshow(\"Пуск!\")",
+    "output": "3\n2\n1\nПуск!"
+  },
+  {
+    "title": "Классы",
+    "code": "blueprint User:\n    func init(this, name: text):\n        this.name = name\n\n    func greet(this):\n        show(\"Привет,\", this.name)\n\nUser(\"Ali\").greet()",
+    "output": "Привет, Ali"
+  },
+  {
+    "title": "Задачи",
+    "code": "async func load(name):\n    give name + \" готов\"\n\ntask = load(\"Отчёт\")\nshow(\"Ждём...\")\nshow(await task)",
+    "output": "Ждём...\nОтчёт готов"
+  }
+]

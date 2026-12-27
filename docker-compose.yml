@@ -1,0 +1,44 @@
+name: zyron-website
+
+services:
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    init: true
+    environment:
+      ZYRON_COOKIE_SECURE: ${ZYRON_COOKIE_SECURE:-0}
+      # Берутся из файла .env рядом с этим файлом.
+      ZYRON_ADMIN_LOGIN: ${ZYRON_ADMIN_LOGIN:-}
+      ZYRON_ADMIN_PASSWORD: ${ZYRON_ADMIN_PASSWORD:-}
+    volumes:
+      - data:/data
+    # Порт 8100 наружу не открыт: к бэкенду обращается только сайт.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8100/api/openapi.json', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        SITE_URL: ${SITE_URL:-http://localhost:3100}
+    restart: unless-stopped
+    init: true
+    depends_on:
+      backend:
+        condition: service_healthy
+    # Сайт виден только на этом компьютере.
+    ports:
+      - "127.0.0.1:${SITE_PORT:-3100}:3100"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+volumes:
+  data:

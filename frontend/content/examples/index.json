@@ -1,0 +1,80 @@
+[
+  {
+    "file": "functions.zy",
+    "title": "Функции и рекурсия",
+    "about": "Сложение и факториал.",
+    "group": "basics",
+    "output": "30\n120"
+  },
+  {
+    "file": "types.zy",
+    "title": "Проверка типов",
+    "about": "Что происходит, если передать не тот тип.",
+    "group": "basics",
+    "output": "5.0 15.0 255\nexpected a whole number"
+  },
+  {
+    "file": "runes.zy",
+    "title": "Символы и строки",
+    "about": "Отдельные символы Unicode, в том числе эмодзи.",
+    "group": "basics",
+    "output": "Z Ж € 🙂\ntrue false true\ntrue true \\ ' \"\nexpected rune"
+  },
+  {
+    "file": "demo.zy",
+    "title": "Небольшая программа целиком",
+    "about": "Ввод, класс, модуль и все виды коллекций.",
+    "group": "basics",
+    "output": "Имя: Привет, Ali!\nСимволов в имени: 3\nЦелое число: 5² = 25\nПоловина: 2.5\nmap {\"a\": 5, \"name\": \"Ali\"}\ntuple (5, 25)\nset {5, 25}\nСрез: [5, 25]",
+    "stdin": "Ali\n5\n"
+  },
+  {
+    "file": "compound.zy",
+    "title": "Изменение на месте",
+    "about": "Составные присваивания для списка и поля класса.",
+    "group": "data",
+    "output": "[2, 9, 4] 15"
+  },
+  {
+    "file": "iteration.zy",
+    "title": "Генератор",
+    "about": "Как emit ставит функцию на паузу.",
+    "group": "data",
+    "output": "created\nstarted\n10\nnil\n30\nfinished\nexhausted"
+  },
+  {
+    "file": "closures.zy",
+    "title": "Замыкания",
+    "about": "Функции, которые запоминают значение.",
+    "group": "functions",
+    "output": "10 15"
+  },
+  {
+    "file": "attempt.zy",
+    "title": "Порядок обработки ошибок",
+    "about": "Вложенные attempt, rescue и ensure.",
+    "group": "functions",
+    "output": "inner\ncaught\nouter\n42"
+  },
+  {
+    "file": "metaclasses.zy",
+    "title": "Метаклассы",
+    "about": "Код, который выполняется при создании класса.",
+    "group": "functions",
+    "output": "Creating User\nCreating Admin\ntrue true"
+  },
+  {
+    "file": "async_rescue.zy",
+    "title": "Ошибка в задаче",
+    "about": "Перехват ошибки, которая пришла через await.",
+    "group": "async",
+    "output": "starting\nvalue 41\ncaught\nfinished ok\nresult 42"
+  },
+  {
+    "file": "async_cancel.zy",
+    "title": "Отмена задачи",
+    "about": "Задача прибирается за собой после cancel.",
+    "group": "async",
+    "output": "started\ntrue false\ncleanup done\ncancelled\nfinished"
+  }
+]
