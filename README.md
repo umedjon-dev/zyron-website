@@ -30,7 +30,15 @@ docker compose exec backend python -m app.create_admin
 
 ## Сервер
 
-Сайт работает на https://zyron.core.tj. Настройки nginx лежат в `deploy/nginx.conf`. Подключить домен и выпустить сертификат на новом сервере, когда сайт уже запущен в Docker:
+Сайт в Docker открывают наружу одним из двух способов.
+
+Через Cloudflare Tunnel, права администратора не нужны. В Cloudflare туннель должен вести домен на `http://frontend:3100`. Скрипт спросит токен туннеля:
+
+```sh
+bash deploy/tunnel.sh
+```
+
+Через nginx, настройки лежат в `deploy/nginx.conf`. Скрипт подключит домен и выпустит сертификат:
 
 ```sh
 sudo bash deploy/setup-nginx.sh
