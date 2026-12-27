@@ -97,7 +97,6 @@ export default function AboutPage() {
               <li>Операторы ?. и ??=</li>
               <li>Тип результата функции</li>
               <li>Методы коллекций</li>
-              <li>Сборка для Windows</li>
             </ul>
             <Link href="/docs/limits" className="mt-5 inline-block underline underline-offset-4">
               Полный список ограничений

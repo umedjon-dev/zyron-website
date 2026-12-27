@@ -6,7 +6,7 @@ export const DOC_GROUPS = [
   {
     title: "Начало",
     pages: [
-      { slug: "install", title: "Установка", about: "macOS, Linux, Windows и сборка из исходников" },
+      { slug: "install", title: "Установка", about: "Windows, macOS, Linux и сборка из исходников" },
       { slug: "first-program", title: "Первая программа", about: "Вывод, переменные, ввод и ошибки" },
       { slug: "terminal", title: "Команды терминала", about: "run, compile, exec и disasm" },
     ],

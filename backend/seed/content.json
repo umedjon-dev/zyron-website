@@ -6,6 +6,7 @@
     "summary": "Первая сборка терминала Zyron: запуск программ, компиляция в байт-код и дизассемблер.",
     "notes": "release-0.1.0.md",
     "builds": [
+      {"os": "windows", "arch": "x64", "file": "zyron-0.1.0-windows-x64.exe"},
       {"os": "macos", "arch": "universal", "file": "zyron-0.1.0-macos-universal.tar.gz"},
       {"os": "linux", "arch": "x64", "file": "zyron-0.1.0-linux-x64.tar.gz"},
       {"os": "linux", "arch": "arm64", "file": "zyron-0.1.0-linux-arm64.tar.gz"}
@@ -15,7 +16,7 @@
     {
       "slug": "zyron-0-1-0",
       "title": "Zyron 0.1.0 можно скачать",
-      "summary": "Готовые сборки терминала для macOS и Linux. Компилировать язык из исходников больше не обязательно.",
+      "summary": "Готовые сборки терминала для Windows, macOS и Linux. Компилировать язык из исходников больше не обязательно.",
       "category": "release",
       "date": "2026-12-27T10:45:00+05:00"
     },
