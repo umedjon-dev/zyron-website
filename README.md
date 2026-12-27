@@ -28,6 +28,14 @@ docker compose exec backend python -m app.create_admin
 - Данные Docker и данные `./start.sh` хранятся отдельно, а порт 3100 общий, поэтому запускайте что-то одно.
 - Для своего домена задайте в `.env` `SITE_URL` и `ZYRON_COOKIE_SECURE=1` перед сборкой. Сайт слушает только `127.0.0.1:3100`, поэтому на сервере перед ним нужен nginx или Caddy с HTTPS.
 
+## Сервер
+
+Сайт работает на https://zyron.core.tj. Настройки nginx лежат в `deploy/nginx.conf`. Подключить домен и выпустить сертификат на новом сервере, когда сайт уже запущен в Docker:
+
+```sh
+sudo bash deploy/setup-nginx.sh
+```
+
 ## Запуск без Docker
 
 Нужны Python 3.11 или новее и Node.js 20.9 или новее.
