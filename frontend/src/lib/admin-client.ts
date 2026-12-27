@@ -26,19 +26,37 @@ export async function adminSend<T = void>(method: string, path: string, body?: u
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
-/** XMLHttpRequest, потому что fetch не сообщает, сколько байт уже отправлено. */
-export function adminUpload<T>(method: string, path: string, file: File, onProgress?: (share: number) => void) {
-  return new Promise<T>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open(method, `/api/admin${path}`);
-    xhr.setRequestHeader("X-Zyron-Admin", "1");
-    xhr.setRequestHeader("Content-Type", "application/octet-stream");
-    xhr.upload.onprogress = (event) => event.lengthComputable && onProgress?.(event.loaded / event.total);
-    xhr.onload = () =>
-      xhr.status < 300 ? resolve(JSON.parse(xhr.responseText)) : reject(new Error(errorText(xhr.status, xhr.responseText)));
-    xhr.onerror = () => reject(new Error(OFFLINE));
-    xhr.send(file);
-  });
+// nginx перед сайтом может не пропускать запросы больше 64 КБ, поэтому файл уходит частями.
+const PART = 56 * 1024;
+const ATTEMPTS = 5;
+
+async function sendPart(id: string, offset: number, part: Blob) {
+  for (let attempt = 1; ; attempt++) {
+    let res: Response | undefined;
+    try {
+      res = await fetch(`/api/admin/uploads/${id}?offset=${offset}`, {
+        method: "PUT",
+        headers: { "X-Zyron-Admin": "1", "Content-Type": "application/octet-stream" },
+        body: part,
+      });
+    } catch {}
+    if (res?.ok) return;
+    // Обрыв связи не должен прерывать всю загрузку: сервер спокойно примет ту же часть ещё раз.
+    if ((!res || res.status >= 500) && attempt < ATTEMPTS) {
+      await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
+      continue;
+    }
+    throw new Error(res ? errorText(res.status, await res.text()) : OFFLINE);
+  }
+}
+
+export async function adminUpload<T>(method: string, path: string, file: File, onProgress?: (share: number) => void) {
+  const { id } = await adminSend<{ id: string }>("POST", "/uploads");
+  for (let offset = 0; offset < file.size; offset += PART) {
+    await sendPart(id, offset, file.slice(offset, offset + PART));
+    onProgress?.(Math.min(1, (offset + PART) / file.size));
+  }
+  return adminSend<T>(method, `${path}${path.includes("?") ? "&" : "?"}upload=${id}`);
 }
 
 export const message = (error: unknown) => (error instanceof Error ? error.message : "Неизвестная ошибка");

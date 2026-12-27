@@ -3,6 +3,8 @@
 import hashlib
 import re
 import secrets
+import time
+from collections.abc import AsyncIterator
 from pathlib import Path
 
 from fastapi import HTTPException, Request
@@ -42,14 +44,68 @@ def check_filename(os: str, filename: str) -> str:
     raise HTTPException(422, f"Для {OS_NAMES[os]} подходят файлы: {allowed}")
 
 
-async def save_build(request: Request, package: str) -> tuple[str, int, str]:
-    """Пишет тело запроса на диск по частям, чтобы большой файл не занимал память."""
+def new_upload() -> str:
+    """Начинает загрузку по частям и убирает загрузки, брошенные больше суток назад."""
+    for path in config.UPLOADS_DIR.iterdir():
+        if time.time() - path.stat().st_mtime > 86400:
+            path.unlink(missing_ok=True)
+    name = secrets.token_hex(16)
+    (config.UPLOADS_DIR / name).touch()
+    return name
+
+
+def _upload_path(name: str) -> Path:
+    path = config.UPLOADS_DIR / name
+    if not re.fullmatch(r"[0-9a-f]{32}", name) or not path.is_file():
+        raise HTTPException(404, "Загрузка не найдена. Выберите файл ещё раз.")
+    return path
+
+
+async def add_part(request: Request, name: str, offset: int) -> int:
+    """Дописывает часть файла. Повтор уже принятой части безопасен: связь могла оборваться после записи."""
+    part = bytearray()
+    async for chunk in request.stream():
+        part += chunk
+        if len(part) > config.MAX_PART_BYTES:
+            raise HTTPException(413, "Слишком большая часть файла")
+    # Дальше нет await, поэтому две части не запишутся одновременно.
+    path = _upload_path(name)
+    size, end = path.stat().st_size, offset + len(part)
+    if part and end <= size:
+        return size
+    if not part or offset != size:
+        raise HTTPException(409, "Части файла пришли не по порядку. Загрузите файл ещё раз.")
+    if end > config.MAX_BUILD_BYTES:
+        path.unlink()
+        raise HTTPException(413, f"Файл больше {config.MAX_BUILD_BYTES // 1024 // 1024} МБ")
+    with path.open("ab") as out:
+        out.write(part)
+    return end
+
+
+async def body(request: Request, upload: str | None) -> AsyncIterator[bytes]:
+    """Содержимое файла: тело запроса или то, что раньше загрузили частями."""
+    if upload is None:
+        async for chunk in request.stream():
+            yield chunk
+        return
+    path = _upload_path(upload)
+    try:
+        with path.open("rb") as source:
+            while chunk := await run_in_threadpool(source.read, 1024 * 1024):
+                yield chunk
+    finally:
+        path.unlink(missing_ok=True)
+
+
+async def save_build(content: AsyncIterator[bytes], package: str) -> tuple[str, int, str]:
+    """Пишет файл на диск по частям, чтобы большая сборка не занимала память."""
     stored = secrets.token_hex(16)
     target = config.BUILDS_DIR / stored
     digest, size, head = hashlib.sha256(), 0, b""
     try:
         with target.open("xb") as out:
-            async for chunk in request.stream():
+            async for chunk in content:
                 size += len(chunk)
                 if size > config.MAX_BUILD_BYTES:
                     raise HTTPException(413, f"Файл больше {config.MAX_BUILD_BYTES // 1024 // 1024} МБ")
@@ -83,9 +139,9 @@ def _image_type(data: bytes) -> str | None:
     return None
 
 
-async def save_image(request: Request) -> str:
+async def save_image(content: AsyncIterator[bytes]) -> str:
     data = bytearray()
-    async for chunk in request.stream():
+    async for chunk in content:
         data += chunk
         if len(data) > config.MAX_IMAGE_BYTES:
             raise HTTPException(413, "Картинка больше 8 МБ")

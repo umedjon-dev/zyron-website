@@ -165,9 +165,22 @@ def delete_post(post_id: int, db: Session = Depends(get_db)):
     db.commit()
 
 
+# Файлы. Большой файл сначала приходит частями в /uploads, потом его номер передают в upload.
+
+
+@router.post("/uploads", status_code=201)
+def start_upload():
+    return {"id": files.new_upload()}
+
+
+@router.put("/uploads/{upload_id}")
+async def upload_part(upload_id: str, request: Request, offset: int = Query(ge=0)):
+    return {"size": await files.add_part(request, upload_id, offset)}
+
+
 @router.post("/media", status_code=201)
-async def upload_image(request: Request):
-    return {"name": await files.save_image(request)}
+async def upload_image(request: Request, upload: str | None = None):
+    return {"name": await files.save_image(files.body(request, upload))}
 
 
 # Версии терминала
@@ -240,16 +253,16 @@ def unpublish_release(release_id: int, db: Session = Depends(get_db)):
 @router.put("/releases/{release_id}/builds", response_model=AdminBuildOut)
 async def upload_build(
     release_id: int, request: Request, os: Os, arch: Arch,
-    filename: str = Query(max_length=200), db: Session = Depends(get_db),
+    filename: str = Query(max_length=200), upload: str | None = None, db: Session = Depends(get_db),
 ):
-    """Тело запроса — сам файл. Та же ОС, архитектура и формат заменяют прежнюю сборку."""
+    """Файл приходит в теле запроса или заранее частями. Та же ОС, архитектура и формат заменяют прежнюю сборку."""
     _get(db, Release, release_id, "Версия не найдена")
     if arch == "universal" and os != "macos":
         raise HTTPException(422, "Универсальная сборка бывает только для macOS")
     package = files.check_filename(os, filename)
     # Загрузка может идти долго: не держим открытую транзакцию.
     db.rollback()
-    stored, size, sha256 = await files.save_build(request, package)
+    stored, size, sha256 = await files.save_build(files.body(request, upload), package)
     try:
         same = select(Build).where(
             Build.release_id == release_id, Build.os == os, Build.arch == arch, Build.package == package

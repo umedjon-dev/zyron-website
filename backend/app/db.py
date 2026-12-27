@@ -32,7 +32,7 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
-for folder in (config.DATA_DIR, config.BUILDS_DIR, config.MEDIA_DIR):
+for folder in (config.DATA_DIR, config.BUILDS_DIR, config.MEDIA_DIR, config.UPLOADS_DIR):
     folder.mkdir(parents=True, exist_ok=True)
 
 engine = create_engine(config.DATABASE_URL)

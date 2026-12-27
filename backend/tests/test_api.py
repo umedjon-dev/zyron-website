@@ -207,6 +207,44 @@ def test_wrong_builds_are_rejected(admin, case):
     assert stored_files() == []
 
 
+def pending_uploads():
+    return list(config.UPLOADS_DIR.iterdir())
+
+
+def test_upload_in_parts(admin):
+    release = new_release(admin)
+    url = f"/api/admin/uploads/{admin.post('/api/admin/uploads').json()['id']}"
+    assert admin.put(f"{url}?offset=0", content=ZIP[:6]).json() == {"size": 6}
+    # Повтор принятой части ничего не портит, пропуск части виден сразу.
+    assert admin.put(f"{url}?offset=0", content=ZIP[:6]).json() == {"size": 6}
+    assert admin.put(f"{url}?offset=9", content=ZIP[9:]).status_code == 409
+    assert admin.put(f"{url}?offset=6", content=ZIP[6:]).json() == {"size": len(ZIP)}
+    build = f"/api/admin/releases/{release}/builds?os=windows&arch=x64&filename=zyron.zip&upload={url.rsplit('/', 1)[1]}"
+    assert admin.put(build).json()["sha256"] == hashlib.sha256(ZIP).hexdigest()
+    assert pending_uploads() == [] and len(stored_files()) == 1
+    assert admin.put(build).status_code == 404
+    assert admin.put("/api/admin/uploads/..%2Fzyron.db?offset=0", content=b"x").status_code == 404
+
+
+def test_image_in_parts(admin):
+    upload = admin.post("/api/admin/uploads").json()["id"]
+    admin.put(f"/api/admin/uploads/{upload}?offset=0", content=PNG)
+    name = admin.post(f"/api/admin/media?upload={upload}").json()["name"]
+    assert admin.get(f"/api/media/{name}").content == PNG
+
+
+def test_parts_respect_limits(admin, monkeypatch):
+    monkeypatch.setattr(config, "MAX_BUILD_BYTES", 10)
+    url = f"/api/admin/uploads/{admin.post('/api/admin/uploads').json()['id']}"
+    admin.put(f"{url}?offset=0", content=b"x" * 8)
+    assert admin.put(f"{url}?offset=8", content=b"x" * 8).status_code == 413
+    assert pending_uploads() == []
+
+
+def test_parts_need_login(client):
+    assert client.post("/api/admin/uploads", headers={"X-Zyron-Admin": "1"}).status_code == 401
+
+
 def test_size_limit(admin, monkeypatch):
     monkeypatch.setattr(config, "MAX_BUILD_BYTES", 10)
     assert upload(admin, new_release(admin)).status_code == 413
