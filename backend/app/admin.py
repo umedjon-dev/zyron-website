@@ -78,7 +78,7 @@ def list_users(db: Session = Depends(get_db)):
     return db.scalars(select(User).order_by(User.id)).all()
 
 
-@router.post("/users", response_model=UserOut, status_code=201)
+@router.post("/users", response_model=UserOut, status_code=201, dependencies=[Depends(security.super_user)])
 def create_user(data: UserIn, db: Session = Depends(get_db)):
     user = User(username=data.username, password_hash=security.hash_password(data.password))
     db.add(user)
@@ -86,11 +86,12 @@ def create_user(data: UserIn, db: Session = Depends(get_db)):
     return user
 
 
-@router.delete("/users/{user_id}", status_code=204)
-def delete_user(user_id: int, me: User = Depends(security.current_user), db: Session = Depends(get_db)):
-    if user_id == me.id:
-        raise HTTPException(409, "Нельзя удалить самого себя")
-    db.delete(_get(db, User, user_id, "Администратор не найден"))
+@router.delete("/users/{user_id}", status_code=204, dependencies=[Depends(security.super_user)])
+def delete_user(user_id: int, db: Session = Depends(get_db)):
+    user = _get(db, User, user_id, "Администратор не найден")
+    if user.is_super:
+        raise HTTPException(409, "Главного администратора удалить нельзя")
+    db.delete(user)
     db.commit()
 
 

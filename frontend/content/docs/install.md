@@ -4,13 +4,15 @@
 
 Установщик подходит для 64-битных Windows 10 и 11.
 
-1. Скачайте `zyron-0.1.0-windows-x64.exe` на странице [загрузок](/download) и откройте его.
+1. Скачайте `zyron-0.2.0-beta.1-windows-x64.exe` на странице [загрузок](/download) и откройте его.
 2. Файл не подписан, поэтому Windows покажет предупреждение. Если контрольная сумма совпала с указанной на сайте, нажмите «Подробнее», затем «Выполнить в любом случае».
 3. Нажмите «Да», откройте новый терминал и запустите свою программу:
 
 ```sh
 zyron run main.zy
 ```
+
+Если во время установки был открыт VS Code, закройте все его окна и откройте снова: иначе его терминал не найдёт команду `zyron`.
 
 Чтобы удалить Zyron, запустите установщик с ключом `/uninstall`.
 
@@ -23,8 +25,8 @@ zyron run main.zy
 
 ```sh
 cd ~/Downloads
-tar -xzf zyron-0.1.0-macos-universal.tar.gz
-cd zyron-0.1.0
+tar -xzf zyron-0.2.0-beta.1-macos-universal.tar.gz
+cd zyron-0.2.0-beta.1
 ```
 
 3. Проверьте, что всё работает:
@@ -40,8 +42,8 @@ cd zyron-0.1.0
 Выберите сборку x64 для обычного компьютера или ARM64 для Raspberry Pi и ARM-серверов.
 
 ```sh
-tar -xzf zyron-0.1.0-linux-x64.tar.gz
-cd zyron-0.1.0
+tar -xzf zyron-0.2.0-beta.1-linux-x64.tar.gz
+cd zyron-0.2.0-beta.1
 ./zyron run examples/functions.zy
 ```
 
@@ -62,7 +64,7 @@ sh install.sh
 На странице версии рядом с каждым файлом указана контрольная сумма SHA-256. Сравните её с суммой скачанного архива:
 
 ```sh
-shasum -a 256 zyron-0.1.0-macos-universal.tar.gz
+shasum -a 256 zyron-0.2.0-beta.1-macos-universal.tar.gz
 ```
 
 В Linux команда называется `sha256sum`, а в PowerShell — `Get-FileHash`.

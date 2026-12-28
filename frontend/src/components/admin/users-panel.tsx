@@ -20,10 +20,11 @@ export function UsersPanel({ users, me }: { users: AdminUser[]; me: AdminUser })
           {users.map((user) => (
             <li key={user.id} className="flex flex-wrap items-center gap-4 rounded-card bg-tile p-4 sm:px-6">
               <span className="text-lg font-semibold">{user.username}</span>
+              {user.is_super && <span className="rounded-full bg-peach px-3 py-1 text-sm font-medium">Главный</span>}
               <span className="mr-auto text-soft">Добавлен {formatDate(user.created_at)}</span>
               {user.id === me.id ? (
                 <span className="text-soft">Это вы</span>
-              ) : (
+              ) : me.is_super && !user.is_super ? (
                 <ConfirmButton
                   label="Удалить"
                   question={`Закрыть доступ для ${user.username}?`}
@@ -36,15 +37,17 @@ export function UsersPanel({ users, me }: { users: AdminUser[]; me: AdminUser })
                     })
                   }
                 />
-              )}
+              ) : null}
             </li>
           ))}
         </ul>
         <div className="mt-2">
           <Notice notice={list.notice} />
         </div>
+        {!me.is_super && <p className="mt-4 text-soft">Добавлять и удалять администраторов может только главный администратор.</p>}
       </section>
 
+      {me.is_super && (
       <form
         className="grid content-start gap-4"
         onSubmit={(event) => {
@@ -71,6 +74,7 @@ export function UsersPanel({ users, me }: { users: AdminUser[]; me: AdminUser })
           Добавить
         </button>
       </form>
+      )}
 
       <form
         className="grid content-start gap-4"

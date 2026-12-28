@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -5,12 +6,15 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from . import admin, public
-from .db import init_db
+from .db import SessionLocal, init_db
+from .security import ensure_super
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
+    with SessionLocal() as db:
+        ensure_super(db, os.getenv("ZYRON_ADMIN_LOGIN", ""))
     yield
 
 

@@ -1,0 +1,59 @@
+# Собирает терминал Zyron из ветки языка и проверяет его на настоящих Windows, macOS и Linux.
+# Запуск: вкладка Actions → «Терминал» → Run workflow. Готовые файлы будут внизу страницы запуска.
+name: Терминал
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Ветка или коммит языка
+        default: main
+      version:
+        description: Номер версии
+        required: true
+permissions:
+  contents: read
+env:
+  REF: ${{ inputs.ref }}
+  VERSION: ${{ inputs.version }}
+  PYTHONUTF8: "1"
+jobs:
+  build:
+    name: сборка ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: windows-x64, runner: ubuntu-latest}
+          - {target: linux-x64, runner: ubuntu-latest}
+          - {target: linux-arm64, runner: ubuntu-24.04-arm}
+          - {target: macos-universal, runner: macos-latest}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {repository: Zaynab09/Our_Language, ref: "${{ env.REF }}", path: language}
+      - run: sh terminal/build.sh language "$VERSION" out ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with: {name: "${{ matrix.target }}", path: out/*, if-no-files-found: error}
+  check:
+    name: проверка ${{ matrix.name }}
+    needs: build
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: windows, runner: windows-latest, target: windows-x64}
+          - {name: macos-arm64, runner: macos-latest, target: macos-universal}
+          - {name: macos-intel, runner: macos-15-intel, target: macos-universal}
+          - {name: linux-x64, runner: ubuntu-latest, target: linux-x64}
+          - {name: linux-arm64, runner: ubuntu-24.04-arm, target: linux-arm64}
+    defaults:
+      run: {shell: bash}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: "${{ matrix.target }}", path: out}
+      - run: python3 terminal/check.py out

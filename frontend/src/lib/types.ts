@@ -55,7 +55,7 @@ export type AdminPost = Omit<PostCard, "published_at"> & {
   release_id: number | null;
 };
 
-export type AdminUser = { id: number; username: string; created_at: string };
+export type AdminUser = { id: number; username: string; is_super: boolean; created_at: string };
 
 export type Stats = {
   posts_published: number;

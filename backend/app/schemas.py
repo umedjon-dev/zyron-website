@@ -145,6 +145,7 @@ class PasswordIn(BaseModel):
 class UserOut(Model):
     id: int
     username: str
+    is_super: bool
     created_at: datetime
 
 

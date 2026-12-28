@@ -6,7 +6,7 @@ import time
 from datetime import timedelta
 
 from fastapi import Cookie, Depends, Header, HTTPException, Response
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from . import config
@@ -36,6 +36,16 @@ def check_credentials(db: Session, username: str, password: str) -> User | None:
     user = db.query(User).filter_by(username=username).one_or_none()
     valid = verify_password(password, user.password_hash if user else _DUMMY_HASH)
     return user if user and valid else None
+
+
+def ensure_super(db: Session, login: str = "") -> None:
+    """Назначает главного администратора, если его ещё нет: указанный логин или самый первый аккаунт."""
+    if db.scalar(select(User.id).where(User.is_super).limit(1)):
+        return
+    user = db.scalar(select(User).order_by(User.username != login, User.id).limit(1))
+    if user:
+        user.is_super = True
+        db.commit()
 
 
 class LoginGuard:
@@ -100,3 +110,9 @@ def current_user(
     if session is None or session.expires_at < utcnow():
         raise HTTPException(401, "Войдите в админку")
     return session.user
+
+
+def super_user(user: User = Depends(current_user)) -> User:
+    if not user.is_super:
+        raise HTTPException(403, "Добавлять и удалять администраторов может только главный администратор")
+    return user

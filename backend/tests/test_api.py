@@ -2,9 +2,13 @@ import hashlib
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from sqlalchemy import text
 
 from app import config
+from app.db import Base, SessionLocal, engine, init_db
 from app.main import app
+from app.models import User
+from app.security import ensure_super
 from app.slugs import slugify
 from app.versions import parse_version
 
@@ -98,8 +102,43 @@ def test_users(admin):
     assert res.status_code == 201 and "password" not in res.text
     assert admin.post("/api/admin/users", json={"username": "second", "password": "long-enough-1"}).status_code == 409
     assert admin.post("/api/admin/users", json={"username": "third", "password": "short"}).status_code == 422
-    assert admin.delete(f"/api/admin/users/{admin.get('/api/admin/me').json()['id']}").status_code == 409
     assert admin.delete(f"/api/admin/users/{res.json()['id']}").status_code == 204
+
+
+def test_only_super_admin_manages_users(admin):
+    chief = admin.get("/api/admin/me").json()
+    assert chief["is_super"]
+    second = {"username": "second", "password": "long-enough-1"}
+    # Назначить себя главным через запрос нельзя.
+    created = admin.post("/api/admin/users", json={**second, "is_super": True}).json()
+    third = admin.post("/api/admin/users", json={**second, "username": "third"}).json()
+    assert not created["is_super"]
+    assert admin.delete(f"/api/admin/users/{chief['id']}").status_code == 409
+
+    assert admin.post("/api/admin/login", json=second).status_code == 200
+    assert admin.post("/api/admin/users", json={**second, "username": "fourth"}).status_code == 403
+    for user in (chief, third, created):
+        assert admin.delete(f"/api/admin/users/{user['id']}").status_code == 403
+    assert len(admin.get("/api/admin/users").json()) == 3
+    assert admin.post("/api/admin/posts", json={"title": "t", "body": "b"}).status_code == 201
+
+
+def test_old_database_gets_a_super_admin():
+    Base.metadata.drop_all(engine)
+    with engine.begin() as connection:
+        connection.execute(text(
+            "CREATE TABLE users (id INTEGER PRIMARY KEY, username VARCHAR(40) NOT NULL UNIQUE, "
+            "password_hash VARCHAR(255) NOT NULL, created_at DATETIME NOT NULL)"
+        ))
+        connection.execute(text(
+            "INSERT INTO users VALUES (1, 'old', 'x', '2026-01-01 00:00:00'), (2, 'main', 'x', '2026-01-02 00:00:00')"
+        ))
+    init_db()
+    init_db()
+    with SessionLocal() as db:
+        ensure_super(db, "main")
+        ensure_super(db, "old")
+        assert [(u.username, u.is_super) for u in db.query(User).order_by(User.id)] == [("old", False), ("main", True)]
 
 
 # Новости

@@ -21,7 +21,7 @@ def client():
     Base.metadata.drop_all(engine)
     with TestClient(app) as c:
         with SessionLocal() as db:
-            db.add(User(username=ADMIN["username"], password_hash=security.hash_password(ADMIN["password"])))
+            db.add(User(username=ADMIN["username"], password_hash=security.hash_password(ADMIN["password"]), is_super=True))
             db.commit()
         security.login_guard._fails.clear()
         yield c

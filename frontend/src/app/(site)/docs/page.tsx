@@ -11,7 +11,7 @@ export default function DocsPage() {
   return (
     <>
       <PageHead title="Документация">
-        Все примеры проверены на терминале Zyron 0.1.0: код можно скопировать и запустить, вывод будет таким же.
+        Все примеры проверены на терминале Zyron 0.2.0-beta.1: код можно скопировать и запустить, вывод будет таким же.
       </PageHead>
       <div className="grid gap-16">
         {DOC_GROUPS.map((group, i) => (
