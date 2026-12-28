@@ -16,14 +16,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WIN = os.name == "nt"
 WORK = Path("проверка zyron").resolve()
-failed = []
+report, failed = [], []
 
 
 def note(name, good, text=""):
-    text = str(text).replace("%", "%25").replace("\r", "").replace("\n", "%0A")
-    print(f"::{'notice' if good else 'error'} title={'OK' if good else 'ОШИБКА'} {name}::{text or name}", flush=True)
+    line = f"{'OK' if good else 'ОШИБКА'} {name}: {str(text).strip()}"
+    print(line, flush=True)
+    report.append(line)
     if not good:
         failed.append(name)
+
+
+def finish():
+    # GitHub показывает не больше десяти заметок на шаг, поэтому весь отчёт в одной.
+    text = "\n".join(report).replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+    print(f"::{'error' if failed else 'notice'} title=Проверка терминала::{text}", flush=True)
+    sys.exit(bool(failed))
 
 
 def exe():
@@ -71,6 +79,10 @@ def user_path():
 
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
         return winreg.QueryValueEx(key, "Path")
+
+
+def items(path):
+    return [item for item in path[0].split(";") if item], path[1]
 
 
 def shell():
@@ -154,7 +166,7 @@ def main():
     done = subprocess.run([str(exe()), "compile", "mod.zy", "-o", "mod.zy"], cwd=WORK, capture_output=True, text=True)
     note("compile не портит исходник", done.returncode == 1 and "Refusing" in done.stderr, done.stderr)
     done = subprocess.run([str(exe()), "run", "bad.zy"], cwd=WORK, capture_output=True, text=True, encoding="utf-8")
-    note("ошибка в программе", done.returncode == 1 and "ZeroDivision" in done.stderr or "zero" in done.stderr, done.stderr)
+    note("ошибка в программе", done.returncode == 1 and "zero" in done.stderr, done.stderr)
 
     done = subprocess.run([sys.executable, str(ROOT / "frontend/scripts/check-examples.py"), str(exe())], capture_output=True, text=True)
     note("примеры с сайта", done.returncode == 0, (done.stdout + done.stderr)[-3000:])
@@ -167,8 +179,8 @@ def main():
             text = (WORK / f"{page}.txt").read_text(encoding="utf-8")
             note(f"русский текст и ввод в консоли {page}", "Привет, Али" in text and text.endswith(f"| {page}"), text)
         code, seen = windows_setup(build, "/uninstall")
-        note("удаление", code == 0 and not exe().exists() and user_path() == before, f"{seen} {user_path()}")
-    sys.exit(bool(failed))
+        note("удаление", code == 0 and not exe().exists() and items(user_path()) == items(before), f"{seen}\nбыло {before}\nстало {user_path()}")
+    finish()
 
 
 main()
